@@ -22,7 +22,7 @@ def _parse_json_array(raw: str):
 def generate_quiz(document_id: str, count: int = 5):
     matches = retrieve_context(document_id, "important concepts, definitions and key facts", limit=8)
     context = "\n\n".join(item["text"] for item in matches)
-    data = _parse_json_array(generate_text(quiz_prompt(context, count)))
+    data = _parse_json_array(generate_text(quiz_prompt(context, count), json_output=True))
     if not isinstance(data, list):
         raise RuntimeError("The AI quiz response was not a list.")
     cleaned = []
@@ -47,7 +47,7 @@ def generate_quiz(document_id: str, count: int = 5):
 def generate_flashcards(document_id: str, count: int = 8):
     matches = retrieve_context(document_id, "definitions, key terms, formulas and core ideas", limit=8)
     context = "\n\n".join(item["text"] for item in matches)
-    data = _parse_json_array(generate_text(flashcard_prompt(context, count)))
+    data = _parse_json_array(generate_text(flashcard_prompt(context, count), json_output=True))
     if not isinstance(data, list):
         raise RuntimeError("The AI flashcard response was not a list.")
     cards = []
