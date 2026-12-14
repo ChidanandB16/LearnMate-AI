@@ -1,7 +1,9 @@
-from app.services.llm_service import embed_text
+from app.services.llm_service import embed_texts
 
 def embed_documents(chunks):
-    return [embed_text(chunk, "RETRIEVAL_DOCUMENT") for chunk in chunks]
+    if not chunks:
+        return []
+    return embed_texts(chunks, "RETRIEVAL_DOCUMENT")
 
 def embed_query(question):
-    return embed_text(question, "RETRIEVAL_QUERY")
+    return embed_texts([question], "RETRIEVAL_QUERY")[0]
