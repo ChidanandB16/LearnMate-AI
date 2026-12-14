@@ -1,7 +1,13 @@
 import axios from "axios";
 
+// In production the React build is served by FastAPI on the same origin, so the
+// default is a relative /api. `npm run dev` keeps talking to the local backend.
+const baseURL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? "/api" : "http://localhost:8000/api");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
+  baseURL,
   timeout: 120000
 });
 
