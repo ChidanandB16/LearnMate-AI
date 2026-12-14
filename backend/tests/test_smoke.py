@@ -51,11 +51,12 @@ class FakeGemini:
         norm = sum(value * value for value in vector) ** 0.5 or 1.0
         return [value / norm for value in vector]
 
-    def generate(self, prompt):
+    def generate(self, prompt, json_output=False):
         self.calls.append(prompt)
         if '"answer_index"' in prompt:
-            # Fenced on purpose: the service has to strip ```json fences.
-            return "```json\n" + json.dumps(self._quiz()) + "\n```"
+            body = json.dumps(self._quiz())
+            # Bare JSON when the service asked for JSON mode; fenced when it did not.
+            return body if json_output else "```json\n" + body + "\n```"
         if '"front"' in prompt:
             return json.dumps(self._cards())
         return self._answer(prompt)
@@ -95,7 +96,7 @@ def install_stub(stub=None):
     import app.services.rag_service as rag_service
 
     stub = stub or FakeGemini()
-    embedding_service.embed_text = stub.embed
+    embedding_service.embed_texts = lambda texts, task_type: [stub.embed(text, task_type) for text in texts]
     rag_service.generate_text = stub.generate
     quiz_service.generate_text = stub.generate
     return stub
