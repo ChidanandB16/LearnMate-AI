@@ -87,6 +87,26 @@ python tests/test_smoke.py
 
 This drives the whole flow (upload → retrieve → answer → quiz → flashcards) against a fake Gemini client, so it needs no key and no network.
 
+## Deploy as one service
+
+In production FastAPI serves the React build too, so the whole app runs behind a single URL. Build the frontend into `backend/static` and start the API:
+
+```bash
+cd frontend && npm ci && npm run build
+rm -rf ../backend/static && cp -r dist ../backend/static
+cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+`app/main.py` mounts `static/` and falls back to `index.html` for client-side routes, so `/tutor`, `/quiz` and `/flashcards` work on a refresh. With no `backend/static` folder the backend behaves exactly as it does in local dev, so the two-terminal workflow above is unchanged.
+
+On Render (free web service): root directory `backend`, build command
+
+```
+pip install -r requirements.txt && cd ../frontend && npm ci && npm run build && rm -rf ../backend/static && cp -r dist ../backend/static
+```
+
+start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and env vars `GEMINI_API_KEY` and `PYTHON_VERSION=3.11.9`.
+
 ## MVP workflow
 1. Upload a text-based PDF on **My learning**.
 2. The backend extracts the text page by page, chunks it, embeds the chunks and stores them in ChromaDB.
