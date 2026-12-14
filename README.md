@@ -1,0 +1,111 @@
+# LearnMate AI
+
+An AI-powered learning companion: upload a PDF, ask questions grounded in its content, then turn the same material into a practice quiz or a deck of flashcards.
+
+## Stack
+- React + Vite (React Router)
+- FastAPI
+- Gemini API (`google-genai`)
+- ChromaDB
+- PyMuPDF
+
+## Project structure
+
+```
+LearnMate-AI/
+├── backend/
+│   ├── app/
+│   │   ├── core/config.py            settings loaded from .env
+│   │   ├── routes/                   upload.py, chat.py, quiz.py, flashcards.py
+│   │   ├── services/
+│   │   │   ├── pdf_service.py        PyMuPDF text extraction, page by page
+│   │   │   ├── chunking.py           page-aware chunking
+│   │   │   ├── embedding_service.py  Gemini embeddings
+│   │   │   ├── llm_service.py        Gemini client
+│   │   │   ├── vector_store.py       ChromaDB, one collection per document
+│   │   │   ├── rag_service.py        indexing, retrieval, tutor answers
+│   │   │   └── quiz_service.py       quiz and flashcard generation
+│   │   ├── utils/prompts.py          prompt templates
+│   │   └── main.py                   FastAPI app and CORS
+│   ├── tests/test_smoke.py           keyless smoke test
+│   ├── chroma_db/                    local vector store, empty until the first upload
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── pages/                    Home, Dashboard, Tutor, Quiz, Flashcards
+│   │   ├── components/               Navbar, Sidebar, FileUpload, ChatWindow, ChatMessage, QuizCard, Flashcard
+│   │   ├── services/api.js           axios calls to the backend
+│   │   ├── App.jsx                   routes and shared document state
+│   │   └── index.css
+│   └── package.json
+└── screenshots/
+```
+
+## 1. Configure the backend
+
+```bash
+cd backend
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+On Windows use `copy .env.example .env`. Add your Gemini API key to `backend/.env`. Never commit this file.
+
+## 2. Run the backend
+
+```bash
+uvicorn app.main:app --reload
+```
+
+API docs: http://127.0.0.1:8000/docs
+
+## 3. Run the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open the URL printed by Vite (usually http://localhost:5173).
+
+## 4. Check the plumbing without an API key
+
+```bash
+cd backend
+python tests/test_smoke.py
+```
+
+This drives the whole flow (upload → retrieve → answer → quiz → flashcards) against a fake Gemini client, so it needs no key and no network.
+
+## MVP workflow
+1. Upload a text-based PDF on **My learning**.
+2. The backend extracts the text page by page, chunks it, embeds the chunks and stores them in ChromaDB.
+3. On **AI tutor**, ask a question. The app retrieves the closest chunks and sends them to Gemini with instructions to stay grounded in those sources. Every answer lists the page each source came from.
+4. On **Practice quiz**, generate five multiple-choice questions, check your answers and see the score.
+5. On **Flashcards**, generate a deck of terms and definitions and flip through it.
+
+## API
+
+| Method | Route | Body |
+| --- | --- | --- |
+| POST | `/api/upload` | multipart `file` (PDF, 15 MB max) |
+| POST | `/api/chat` | `{ "document_id": "...", "question": "..." }` |
+| POST | `/api/quiz` | `{ "document_id": "...", "number_of_questions": 5 }` |
+| POST | `/api/flashcards` | `{ "document_id": "...", "number_of_cards": 8 }` |
+
+## Notes
+- Scanned/image-only PDFs need OCR; this MVP currently supports PDFs with selectable text.
+- ChromaDB is stored locally in `backend/chroma_db`.
+- Uploaded PDFs are stored locally in `backend/uploads`.
+- For production, add authentication, per-user document isolation, file-size limits, rate limiting, background jobs, monitoring and stronger evaluation.
+- Do not claim the app prevents all hallucinations. It instructs the model to use retrieved sources and reports when context is insufficient; responses still need testing.
