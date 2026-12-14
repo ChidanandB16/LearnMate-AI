@@ -12,7 +12,7 @@ def _path(value: str, default: Path) -> str:
 
 class Settings:
     gemini_api_key = os.getenv("GEMINI_API_KEY", "")
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     embedding_model = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
     chroma_path = _path(os.getenv("CHROMA_PATH", ""), BASE_DIR / "chroma_db")
     upload_dir = _path(os.getenv("UPLOAD_DIR", ""), BASE_DIR / "uploads")
