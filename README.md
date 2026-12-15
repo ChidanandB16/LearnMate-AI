@@ -2,6 +2,8 @@
 
 An AI-powered learning companion: upload a PDF, ask questions grounded in its content, then turn the same material into a practice quiz or a deck of flashcards.
 
+[Try the live demo](https://learnmate-ai-beta-lake.vercel.app/)
+
 ## Screenshots
 
 Five screens from the app I built: home, my learning with a PDF indexed, the AI tutor answering with a page citation, a practice quiz and a flashcard deck. All five are in one PDF.
