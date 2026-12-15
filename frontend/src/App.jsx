@@ -45,7 +45,7 @@ export default function App() {
     setMessages(current => [...current, { role: "user", content: question }]);
     setBusy(true);
     try {
-      const result = await askTutor(document.document_id, question);
+      const result = await askTutor(document.document_id, question, document.index_token);
       const refs = result.sources
         ?.map(source => `Source ${source.source}: ${source.filename}, page ${source.page ?? "?"}`)
         .join("\n");
@@ -65,7 +65,7 @@ export default function App() {
     setBusy(true);
     setNotice("");
     try {
-      setQuiz(await generateQuiz(document.document_id, 5));
+      setQuiz(await generateQuiz(document.document_id, 5, document.index_token));
       setQuizRound(round => round + 1);
     } catch (error) {
       setNotice(error.response?.data?.detail || "Quiz generation failed.");
@@ -79,7 +79,7 @@ export default function App() {
     setBusy(true);
     setNotice("");
     try {
-      setFlashcards(await generateFlashcards(document.document_id, 8));
+      setFlashcards(await generateFlashcards(document.document_id, 8, document.index_token));
       setCardRound(round => round + 1);
     } catch (error) {
       setNotice(error.response?.data?.detail || "Flashcard generation failed.");
