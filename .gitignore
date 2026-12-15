@@ -6,9 +6,10 @@ __pycache__/
 *.py[cod]
 node_modules/
 dist/
-backend/static/
 backend/uploads/*
 !backend/uploads/.gitkeep
-backend/chroma_db/*
-!backend/chroma_db/.gitkeep
+backend/index_store/*
+!backend/index_store/.gitkeep
+backend/static/
+.vercel
 .DS_Store

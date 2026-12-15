@@ -15,7 +15,7 @@ export default function FileUpload({ onUpload, loading }) {
       <input ref={inputRef} type="file" accept="application/pdf,.pdf" onChange={handleChange} hidden />
       <FileUp size={25} />
       <strong>Upload your study PDF</strong>
-      <span>Choose a text-based PDF (up to 15 MB)</span>
+      <span>Choose a text-based PDF (up to {import.meta.env.VITE_HOSTED_DEMO ? 4 : 15} MiB)</span>
       <button className="button secondary" disabled={loading} onClick={() => inputRef.current?.click()}>
         {loading ? "Processing PDF..." : "Choose PDF"}
       </button>

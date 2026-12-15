@@ -19,8 +19,8 @@ def _parse_json_array(raw: str):
             raise RuntimeError("The AI returned invalid JSON. Please try again.")
         return json.loads(match.group(0))
 
-def generate_quiz(document_id: str, count: int = 5):
-    matches = retrieve_context(document_id, "important concepts, definitions and key facts", limit=8)
+def generate_quiz(document_id: str, count: int = 5, index_token=None):
+    matches = retrieve_context(document_id, "important concepts, definitions and key facts", limit=8, index_token=index_token)
     context = "\n\n".join(item["text"] for item in matches)
     data = _parse_json_array(generate_text(quiz_prompt(context, count), json_output=True))
     if not isinstance(data, list):
@@ -44,8 +44,8 @@ def generate_quiz(document_id: str, count: int = 5):
         raise RuntimeError("No valid quiz questions were generated.")
     return cleaned
 
-def generate_flashcards(document_id: str, count: int = 8):
-    matches = retrieve_context(document_id, "definitions, key terms, formulas and core ideas", limit=8)
+def generate_flashcards(document_id: str, count: int = 8, index_token=None):
+    matches = retrieve_context(document_id, "definitions, key terms, formulas and core ideas", limit=8, index_token=index_token)
     context = "\n\n".join(item["text"] for item in matches)
     data = _parse_json_array(generate_text(flashcard_prompt(context, count), json_output=True))
     if not isinstance(data, list):
