@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "npm --prefix frontend ci && VITE_HOSTED_DEMO=1 npm --prefix frontend run build && mkdir -p backend/static && cp -R frontend/dist/. backend/static/",
+  "functions": {"index.py": {"maxDuration": 60, "includeFiles": "backend/{app,static}/**"}}
+}
