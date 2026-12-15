@@ -15,6 +15,14 @@ Five screens from the app I built: home, my learning with a PDF indexed, the AI 
 - ChromaDB
 - PyMuPDF
 
+## Gemini API work
+
+- **Generation model:** `google-genai` calls Gemini using `GEMINI_MODEL`, which defaults to `gemini-3.5-flash-lite`.
+- **Embeddings:** PDF text is split into page-aware chunks (1,200 characters with 180-character overlap). `gemini-embedding-001` embeds document chunks in batches of up to 100 with the `RETRIEVAL_DOCUMENT` task type; questions use `RETRIEVAL_QUERY`. Embeddings are requested at 768 dimensions.
+- **Retrieval-augmented generation (RAG):** ChromaDB persists a separate local collection for each uploaded document. The tutor retrieves up to five relevant chunks for a question; quiz and flashcard generation retrieve up to eight. Tutor context includes source numbers and page labels, which the response uses for citations.
+- **Prompt design:** Separate prompt templates tell the tutor to answer only from retrieved context, say when it is insufficient and avoid inventing facts. Quiz and flashcard prompts constrain generated content to the study material and specify the expected fields.
+- **Structured JSON output:** Quiz and flashcard calls request `application/json` responses. The backend parses the returned JSON and checks the expected list and item shapes before returning generated content.
+
 ## Project structure
 
 ```
