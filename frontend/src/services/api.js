@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// In production the React build is served by FastAPI on the same origin, so the
-// default is a relative /api. `npm run dev` keeps talking to the local backend.
+// In production the React build and the API share one origin, so the default is
+// a relative /api. `npm run dev` keeps talking to the local backend.
 const baseURL =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.PROD ? "/api" : "http://localhost:8000/api");
@@ -18,22 +18,24 @@ export async function uploadPdf(file) {
   return data;
 }
 
-export async function askTutor(documentId, question) {
-  const { data } = await api.post("/chat", { document_id: documentId, question });
+export async function askTutor(documentId, question, indexToken) {
+  const { data } = await api.post("/chat", { document_id: documentId, index_token: indexToken, question });
   return data;
 }
 
-export async function generateQuiz(documentId, numberOfQuestions = 5) {
+export async function generateQuiz(documentId, numberOfQuestions = 5, indexToken) {
   const { data } = await api.post("/quiz", {
     document_id: documentId,
+    index_token: indexToken,
     number_of_questions: numberOfQuestions
   });
   return data.questions;
 }
 
-export async function generateFlashcards(documentId, numberOfCards = 8) {
+export async function generateFlashcards(documentId, numberOfCards = 8, indexToken) {
   const { data } = await api.post("/flashcards", {
     document_id: documentId,
+    index_token: indexToken,
     number_of_cards: numberOfCards
   });
   return data.flashcards;
