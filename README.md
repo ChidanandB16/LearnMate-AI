@@ -12,14 +12,14 @@ Five screens from the app I built: home, my learning with a PDF indexed, the AI 
 - React + Vite (React Router)
 - FastAPI
 - Gemini API (`google-genai`)
-- ChromaDB
-- PyMuPDF
+- pypdf for PDF text
+- A cosine-similarity vector store written in plain Python
 
 ## Gemini API work
 
 - **Generation model:** `google-genai` calls Gemini using `GEMINI_MODEL`, which defaults to `gemini-3.5-flash-lite`.
 - **Embeddings:** PDF text is split into page-aware chunks (1,200 characters with 180-character overlap). `gemini-embedding-001` embeds document chunks in batches of up to 100 with the `RETRIEVAL_DOCUMENT` task type; questions use `RETRIEVAL_QUERY`. Embeddings are requested at 768 dimensions.
-- **Retrieval-augmented generation (RAG):** ChromaDB persists a separate local collection for each uploaded document. The tutor retrieves up to five relevant chunks for a question; quiz and flashcard generation retrieve up to eight. Tutor context includes source numbers and page labels, which the response uses for citations.
+- **Retrieval-augmented generation (RAG):** each uploaded document gets one JSON index holding its chunk text, page number and 768-dimension embedding. A question is embedded with `RETRIEVAL_QUERY` and ranked against the chunks by cosine similarity, all in plain Python, so the app needs no vector database. The tutor retrieves up to five relevant chunks for a question; quiz and flashcard generation retrieve up to eight. Tutor context includes source numbers and page labels, which the response uses for citations.
 - **Prompt design:** Separate prompt templates tell the tutor to answer only from retrieved context, say when it is insufficient and avoid inventing facts. Quiz and flashcard prompts constrain generated content to the study material and specify the expected fields.
 - **Structured JSON output:** Quiz and flashcard calls request `application/json` responses. The backend parses the returned JSON and checks the expected list and item shapes before returning generated content.
 
@@ -32,18 +32,19 @@ LearnMate-AI/
 │   │   ├── core/config.py            settings loaded from .env
 │   │   ├── routes/                   upload.py, chat.py, quiz.py, flashcards.py
 │   │   ├── services/
-│   │   │   ├── pdf_service.py        PyMuPDF text extraction, page by page
+│   │   │   ├── pdf_service.py        pypdf text extraction, page by page
 │   │   │   ├── chunking.py           page-aware chunking
 │   │   │   ├── embedding_service.py  Gemini embeddings
 │   │   │   ├── llm_service.py        Gemini client
-│   │   │   ├── vector_store.py       ChromaDB, one collection per document
+│   │   │   ├── vector_store.py       cosine-similarity index, one JSON file per document
 │   │   │   ├── rag_service.py        indexing, retrieval, tutor answers
 │   │   │   └── quiz_service.py       quiz and flashcard generation
 │   │   ├── utils/prompts.py          prompt templates
 │   │   └── main.py                   FastAPI app and CORS
 │   ├── tests/test_smoke.py           keyless smoke test
-│   ├── chroma_db/                    local vector store, empty until the first upload
+│   ├── index_store/                  vector indexes, empty until the first upload
 │   └── requirements.txt
+├── index.py                          Vercel FastAPI entrypoint
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/                    Home, Dashboard, Tutor, Quiz, Flashcards
@@ -113,17 +114,21 @@ cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 `app/main.py` mounts `static/` and falls back to `index.html` for client-side routes, so `/tutor`, `/quiz` and `/flashcards` work on a refresh. With no `backend/static` folder the backend behaves exactly as it does in local dev, so the two-terminal workflow above is unchanged.
 
-On Render (free web service): root directory `backend`, build command
+### Deploy on Vercel
 
-```
-pip install -r requirements.txt && cd ../frontend && npm ci && npm run build && rm -rf ../backend/static && cp -r dist ../backend/static
-```
+Import the repository using the FastAPI preset, with the repo root as the project root.
+`vercel.json` builds Vite and `index.py` exports the FastAPI app. Set `GEMINI_API_KEY`
+as a server-side environment variable. Never put the key in a `VITE_` variable.
 
-start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and env vars `GEMINI_API_KEY` and `PYTHON_VERSION=3.11.9`.
+In the hosted demo, FastAPI returns a signed index to the browser tab rather than
+keeping the uploaded PDF or its index on disk. The tab sends the index with tutor,
+quiz and flashcard requests, so those requests work across serverless instances.
+Only upload material you can share with the Gemini API. The hosted upload limit is
+4 MiB and 80 text chunks. Locally, the PDF limit is 15 MiB and indexes are stored on disk.
 
 ## MVP workflow
 1. Upload a text-based PDF on **My learning**.
-2. The backend extracts the text page by page, chunks it, embeds the chunks and stores them in ChromaDB.
+2. The backend extracts the text page by page, chunks it, embeds the chunks and writes one cosine-similarity index for the document.
 3. On **AI tutor**, ask a question. The app retrieves the closest chunks and sends them to Gemini with instructions to stay grounded in those sources. Every answer lists the page each source came from.
 4. On **Practice quiz**, generate five multiple-choice questions, check your answers and see the score.
 5. On **Flashcards**, generate a deck of terms and definitions and flip through it.
@@ -132,14 +137,14 @@ start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and env vars `
 
 | Method | Route | Body |
 | --- | --- | --- |
-| POST | `/api/upload` | multipart `file` (PDF, 15 MB max) |
+| POST | `/api/upload` | multipart `file` (PDF, 4 MiB hosted / 15 MiB local) |
 | POST | `/api/chat` | `{ "document_id": "...", "question": "..." }` |
 | POST | `/api/quiz` | `{ "document_id": "...", "number_of_questions": 5 }` |
 | POST | `/api/flashcards` | `{ "document_id": "...", "number_of_cards": 8 }` |
 
 ## Notes
 - Scanned/image-only PDFs need OCR; this MVP currently supports PDFs with selectable text.
-- ChromaDB is stored locally in `backend/chroma_db`.
-- Uploaded PDFs are stored locally in `backend/uploads`.
+- Vector indexes are JSON files under `backend/index_store` locally.
+- In local mode, uploaded PDFs are stored under `backend/uploads`.
 - For production, add authentication, per-user document isolation, file-size limits, rate limiting, background jobs, monitoring and stronger evaluation.
 - Do not claim the app prevents all hallucinations. It instructs the model to use retrieved sources and reports when context is insufficient; responses still need testing.
