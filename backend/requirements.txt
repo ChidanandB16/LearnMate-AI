@@ -1,7 +1,6 @@
 fastapi==0.162.5
-uvicorn[standard]==0.54.0
+uvicorn==0.54.0
 python-multipart
 google-genai==2.33.0
-pymupdf==1.28.2
-chromadb==1.5.9
+pypdf==7.4.0
 python-dotenv
