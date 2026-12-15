@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("CHROMA_PATH", tempfile.mkdtemp(prefix="learnmate-chroma-"))
+os.environ.setdefault("INDEX_PATH", tempfile.mkdtemp(prefix="learnmate-index-"))
 os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="learnmate-uploads-"))
 os.environ.setdefault("GEMINI_API_KEY", "stub-key-not-used")
 
@@ -102,17 +102,68 @@ def install_stub(stub=None):
     return stub
 
 
-def build_pdf(blank=False):
-    import pymupdf
+def _escape(text):
+    return text.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
 
-    doc = pymupdf.open()
-    if blank:
-        doc.new_page()
-        return doc.tobytes()
-    for text in (PAGE_ONE, PAGE_TWO):
-        page = doc.new_page()
-        page.insert_textbox(pymupdf.Rect(56, 56, 540, 780), text, fontsize=12)
-    return doc.tobytes()
+
+def _wrap(text, width=90):
+    lines, line = [], ""
+    for word in text.split():
+        if len(line) + len(word) + 1 > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    if line:
+        lines.append(line)
+    return lines
+
+
+def build_pdf(blank=False):
+    """Write a small valid PDF in plain Python, so the test needs no PDF library.
+
+    One Helvetica text block per page; `blank=True` gives a single page with no
+    text, which is how a scanned PDF looks to the extractor.
+    """
+    page_texts = [""] if blank else [PAGE_ONE, PAGE_TWO]
+    objects = []
+    page_numbers = []
+    next_number = 3  # 1 = catalog, 2 = page tree
+    for text in page_texts:
+        page_number, content_number = next_number, next_number + 1
+        next_number += 2
+        page_numbers.append(page_number)
+        if text:
+            body = "".join(f"({_escape(line)}) Tj T*\n" for line in _wrap(text))
+            stream = f"BT /F1 11 Tf 56 742 Td 14 TL\n{body}ET".encode("latin-1")
+        else:
+            stream = b""
+        objects.append((page_number,
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 {next_number} 0 R >> >> "
+            f"/Contents {content_number} 0 R >>".encode()))
+        objects.append((content_number,
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"))
+
+    font_number = next_number
+    kids = " ".join(f"{number} 0 R" for number in page_numbers)
+    objects = [(1, b"<< /Type /Catalog /Pages 2 0 R >>"),
+               (2, f"<< /Type /Pages /Kids [{kids}] /Count {len(page_numbers)} >>".encode())] + objects
+    objects.append((font_number, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"))
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = {}
+    for number, body in sorted(objects):
+        offsets[number] = len(out)
+        out += f"{number} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref_start = len(out)
+    total = font_number + 1
+    out += f"xref\n0 {total}\n".encode()
+    out += b"0000000000 65535 f \n"
+    for number in range(1, total):
+        out += f"{offsets[number]:010d} 00000 n \n".encode()
+    out += f"trailer\n<< /Size {total} /Root 1 0 R >>\nstartxref\n{xref_start}\n%%EOF\n".encode()
+    return bytes(out)
 
 
 def main():
